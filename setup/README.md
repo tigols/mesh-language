@@ -61,6 +61,21 @@ python -m mesh.evaluate --config configs/teste-cpu.yaml
 
 Se o treino parar por limite de tempo (`max_hours`), rode `mesh.train` de novo antes de avaliar.
 
+Ou rode tudo de uma vez com o script do PowerShell, que para no primeiro erro e grava o log em `runs\<nome>\run.log`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\run.ps1 -Config configs\teste-cpu.yaml
+```
+
+Para deixar o piloto rodando a noite toda, desligue a suspensão enquanto o computador estiver na tomada e rode o script:
+
+```powershell
+powercfg /change standby-timeout-ac 0
+powershell -ExecutionPolicy Bypass -File scripts\run.ps1 -Config configs\piloto-20m.yaml
+```
+
+Se cair no meio, rode o mesmo comando de novo: as etapas prontas são puladas e o treino retoma do último checkpoint.
+
 ### A2. WSL2 (Ubuntu)
 
 1. Instale o driver NVIDIA **no Windows**. Não instale driver de GPU dentro do WSL.
