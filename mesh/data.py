@@ -101,19 +101,49 @@ def synthetic_documents(seed: int):
 
 
 def hf_documents(cfg: Config):
-    from datasets import load_dataset
+    """Yield (text, source) from a Hugging Face dataset, one parquet file at a time.
 
-    dataset = load_dataset(
-        cfg.source,
-        cfg.hf_config or None,
-        split=cfg.hf_split,
-        streaming=True,
-        revision=cfg.hf_revision or None,
+    The `datasets` streaming reader ran out of RAM on gigaverbo-v2 (it grew past
+    16 GB before yielding rows), so we read the parquet files directly, one row
+    group (~14k rows, ~90 MB) at a time. File order and row order are shuffled
+    with the config seed, so the result is reproducible. Memory stays at a few hundred MB, and only
+    the row groups actually used are downloaded (HTTP range requests).
+    """
+    import pyarrow.parquet as pq
+    from huggingface_hub import HfApi, HfFileSystem
+
+    revision = cfg.hf_revision or None
+    prefix = f"{cfg.hf_config}/" if cfg.hf_config else ""
+    files = sorted(
+        f for f in HfApi().list_repo_files(cfg.source, repo_type="dataset", revision=revision)
+        if f.endswith(".parquet") and f.startswith(prefix)
+        and f.rsplit("/", 1)[-1].startswith(f"{cfg.hf_split}-")
     )
+    if not files:
+        raise SystemExit(f"Nenhum arquivo parquet encontrado em {cfg.source} ({prefix}{cfg.hf_split}).")
+    fs = HfFileSystem()
+    rng = random.Random(cfg.seed)
     if cfg.shuffle_buffer:
-        dataset = dataset.shuffle(seed=cfg.seed, buffer_size=cfg.shuffle_buffer)
-    for row in dataset:
-        yield row[cfg.text_column] or "", row.get("source") or cfg.source
+        rng.shuffle(files)
+    for name in files:
+        print(f"  lendo {name}", flush=True)
+        handle = fs.open(f"datasets/{cfg.source}@{revision or 'main'}/{name}", "rb")
+        parquet = pq.ParquetFile(handle)
+        columns = [c for c in (cfg.text_column, "source") if c in parquet.schema_arrow.names]
+        groups = list(range(parquet.num_row_groups))
+        if cfg.shuffle_buffer:
+            rng.shuffle(groups)
+        for group in groups:
+            table = parquet.read_row_group(group, columns=columns).to_pydict()
+            texts = table[cfg.text_column]
+            sources = table.get("source") or [cfg.source] * len(texts)
+            order = list(range(len(texts)))
+            if cfg.shuffle_buffer:
+                rng.shuffle(order)
+            for i in order:
+                yield texts[i] or "", sources[i] or cfg.source
+            del table, texts, sources
+        handle.close()
 
 
 def clean_documents(cfg: Config, stats: dict):

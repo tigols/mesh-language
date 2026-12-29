@@ -12,7 +12,7 @@ dependencies = [
     "torch>=2.4",
     "transformers>=4.56",
     "tokenizers",
-    "datasets",
+    "pyarrow",
     "pyyaml",
     "huggingface_hub",
 ]
