@@ -7,7 +7,7 @@ Meta: rodar o teste de fumaça nas máquinas, rodar o piloto no Kaggle e saber o
 - [x] Estrutura: `mesh/`, `configs/`, `scripts/`, `setup/`, `notebooks/`, `tests/`, `docs/`.
 - [x] Código base: dados, tokenizer, treino, avaliação e detecção de hardware.
 - [x] Configs: teste em CPU, piloto de 20M e modelo de 125M.
-- [x] Documentos: [CELL.md](../CELL.md), [CONTRIBUTING.md](../CONTRIBUTING.md), [DATA.md](../DATA.md), [EXPERIMENTS.md](../EXPERIMENTS.md), [rascunho do acordo](acordo-dos-fundadores.md) e [RFC 0001](decisao-base-de-codigo.md).
+- [x] Documentos: [CELL.md](../CELL.md), [CONTRIBUTING.md](../CONTRIBUTING.md), [DATA.md](../DATA.md), [EXPERIMENTS.md](../EXPERIMENTS.md) e [RFC 0001](decisao-base-de-codigo.md).
 - [x] Notebook do Kaggle: `notebooks/piloto-kaggle.ipynb`.
 - [x] Instalação por máquina: [setup/README.md](../setup/README.md).
 
@@ -19,7 +19,7 @@ Tudo aqui é gratuito. O teto é R$ 0.
 
 | Feito | Item | Quem | Seu tempo | Terminou quando |
 |---|---|---|---|---|
-| [ ] | Preencher e assinar o [acordo](acordo-dos-fundadores.md), incluindo quem é F1 e F2 (e os nomes no CELL.md) | ambos | 1 a 2 h | os dois assinaram |
+| [ ] | Preencher e assinar o acordo dos fundadores (arquivo interno, fora do repositório), incluindo quem é F1 e F2 (e os nomes no CELL.md) | ambos | 1 a 2 h | os dois assinaram |
 | [ ] | Aprovar ou recusar a [RFC 0001](decisao-base-de-codigo.md) | F1 | 20 min | o status mudou e tem data e porquê |
 | [ ] | Decidir se o repositório vira público e se passa para uma organização no GitHub. O notebook clona o repositório sem senha, então precisa dele público | ambos | 30 min | decisão registrada numa issue e o link abre sem login |
 | [ ] | Se mudar de organização, atualizar os links `tigols/mesh-language` | F2 | 30 min | nenhum link antigo no repositório |

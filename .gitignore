@@ -4,3 +4,7 @@ __pycache__/
 *.egg-info/
 .venv/
 .ipynb_checkpoints/
+
+# Documentos internos dos fundadores
+docs/acordo-dos-fundadores.md
+interno/
