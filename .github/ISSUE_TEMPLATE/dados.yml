@@ -1,0 +1,35 @@
+name: Conferi a licença de uma fonte de dados
+description: Registre o que você encontrou sobre a licença de uma fonte listada no DATA.md.
+title: "Licença: "
+labels: ["dados"]
+body:
+  - type: input
+    id: fonte
+    attributes:
+      label: Qual fonte?
+      description: O nome como aparece no DATA.md.
+    validations:
+      required: true
+  - type: dropdown
+    id: licenca
+    attributes:
+      label: O que a licença permite?
+      options:
+        - Uso comercial liberado
+        - Só uso não comercial
+        - Não encontrei a licença
+        - Outro caso (explique abaixo)
+    validations:
+      required: true
+  - type: textarea
+    id: evidencia
+    attributes:
+      label: Onde você viu isso?
+      description: Link para a página da licença e, se puder, o trecho que confirma.
+    validations:
+      required: true
+  - type: input
+    id: credito
+    attributes:
+      label: Como quer aparecer nos créditos?
+      description: Nome ou usuário. Em branco, usamos o seu usuário do GitHub.

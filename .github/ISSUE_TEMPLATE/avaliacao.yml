@@ -1,0 +1,25 @@
+name: Avaliei textos do modelo
+description: Dê sua nota para os textos gerados pelo modelo.
+title: "Avaliação: "
+labels: ["avaliacao"]
+body:
+  - type: input
+    id: lote
+    attributes:
+      label: Qual lote de textos você avaliou?
+      description: O número do lote indicado na tarefa.
+    validations:
+      required: true
+  - type: textarea
+    id: notas
+    attributes:
+      label: Suas notas
+      description: Uma linha por texto, no formato "número do texto, nota de 1 a 5, comentário opcional".
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: credito
+    attributes:
+      label: Como quer aparecer nos créditos?
+      description: Nome ou usuário. Em branco, usamos o seu usuário do GitHub.
