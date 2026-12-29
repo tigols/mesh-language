@@ -1,0 +1,27 @@
+name: Reproduzi o piloto
+description: Conte como foi rodar o notebook do piloto, deu certo ou não.
+title: "Reprodução: "
+labels: ["reproducao"]
+body:
+  - type: dropdown
+    id: resultado
+    attributes:
+      label: Como foi?
+      options:
+        - Terminou e colei o relatório
+        - Travei e preciso de ajuda
+    validations:
+      required: true
+  - type: textarea
+    id: relatorio
+    attributes:
+      label: Relatório do notebook ou o erro
+      description: Cole o bloco impresso no final do notebook, ou a mensagem de erro.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: credito
+    attributes:
+      label: Como quer aparecer nos créditos?
+      description: Nome ou usuário. Em branco, usamos o seu usuário do GitHub.
