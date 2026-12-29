@@ -100,17 +100,38 @@ def synthetic_documents(seed: int):
         yield " ".join(sentences), "synthetic"
 
 
+def _download(repo: str, name: str, revision, attempts: int = 6) -> str:
+    """Download one dataset file to the local cache, resuming after network errors."""
+    import os
+    import time
+
+    os.environ.setdefault("HF_HUB_DOWNLOAD_TIMEOUT", "60")
+    from huggingface_hub import hf_hub_download
+
+    for attempt in range(1, attempts + 1):
+        try:
+            return hf_hub_download(repo, name, repo_type="dataset", revision=revision)
+        except Exception as error:  # network errors come in many types
+            if attempt == attempts:
+                raise
+            wait = min(60, 5 * 2 ** (attempt - 1))
+            print(f"  falha ao baixar {name} ({type(error).__name__}); nova tentativa em {wait}s", flush=True)
+            time.sleep(wait)
+
+
 def hf_documents(cfg: Config):
     """Yield (text, source) from a Hugging Face dataset, one parquet file at a time.
 
     The `datasets` streaming reader ran out of RAM on gigaverbo-v2 (it grew past
-    16 GB before yielding rows), so we read the parquet files directly, one row
-    group (~14k rows, ~90 MB) at a time. File order and row order are shuffled
-    with the config seed, so the result is reproducible. Memory stays at a few hundred MB, and only
-    the row groups actually used are downloaded (HTTP range requests).
+    16 GB before yielding rows), and ranged HTTP reads timed out on slow links.
+    So each parquet file (~1.3 GB) is downloaded whole to the Hugging Face cache,
+    with resume and retries, and then read one row group (~14k rows, ~90 MB) at
+    a time. File order and row order are shuffled with the config seed, so the
+    result is reproducible. Memory stays at about 1 GB; the cache keeps the files,
+    so the sample and tokenize stages download each file only once.
     """
     import pyarrow.parquet as pq
-    from huggingface_hub import HfApi, HfFileSystem
+    from huggingface_hub import HfApi
 
     revision = cfg.hf_revision or None
     prefix = f"{cfg.hf_config}/" if cfg.hf_config else ""
@@ -121,14 +142,12 @@ def hf_documents(cfg: Config):
     )
     if not files:
         raise SystemExit(f"Nenhum arquivo parquet encontrado em {cfg.source} ({prefix}{cfg.hf_split}).")
-    fs = HfFileSystem()
     rng = random.Random(cfg.seed)
     if cfg.shuffle_buffer:
         rng.shuffle(files)
     for name in files:
-        print(f"  lendo {name}", flush=True)
-        handle = fs.open(f"datasets/{cfg.source}@{revision or 'main'}/{name}", "rb")
-        parquet = pq.ParquetFile(handle)
+        print(f"  baixando e lendo {name}", flush=True)
+        parquet = pq.ParquetFile(_download(cfg.source, name, revision))
         columns = [c for c in (cfg.text_column, "source") if c in parquet.schema_arrow.names]
         groups = list(range(parquet.num_row_groups))
         if cfg.shuffle_buffer:
@@ -143,7 +162,6 @@ def hf_documents(cfg: Config):
             for i in order:
                 yield texts[i] or "", sources[i] or cfg.source
             del table, texts, sources
-        handle.close()
 
 
 def clean_documents(cfg: Config, stats: dict):
