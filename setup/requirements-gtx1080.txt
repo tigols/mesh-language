@@ -1,0 +1,5 @@
+# GTX 1080 (Pascal, compute capability 6.1).
+# PyTorch 2.14 com CUDA 12.6 é a última linha com pacotes prontos para Pascal. Não atualize.
+# Uso: pip install -r setup/requirements-gtx1080.txt   e depois   pip install -e .
+--index-url https://download.pytorch.org/whl/cu126
+torch==2.14.*

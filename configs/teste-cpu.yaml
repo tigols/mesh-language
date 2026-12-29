@@ -1,0 +1,23 @@
+# Tiny offline run (about 1M parameters), for tests on CPU.
+name: teste-cpu
+out_dir: runs/teste-cpu
+seed: 42
+
+vocab_size: 1000
+hidden_size: 128
+num_layers: 4
+num_heads: 4
+intermediate_size: 384
+context_length: 128
+
+source: synthetic
+train_tokens: 200000
+val_tokens: 10000
+tokenizer_sample_chars: 200000
+
+batch_tokens: 2048
+micro_batch: 8
+lr: 3.0e-3
+warmup_steps: 10
+log_every: 10
+checkpoint_every: 25
