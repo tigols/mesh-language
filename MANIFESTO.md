@@ -19,3 +19,7 @@ Não queremos apenas democratizar o acesso à inteligência artificial.
 Queremos democratizar sua produção.
 
 Porque o futuro da inteligência artificial não deveria pertencer a poucos. Deveria ser construído por muitos.
+
+## A pergunta que nos guia
+
+> "Estamos construindo algo que permite a mais pessoas desenvolver inteligência artificial de forma independente, ou estamos apenas construindo mais um modelo?"
