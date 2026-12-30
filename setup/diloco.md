@@ -96,12 +96,12 @@ Desliguem a suspensão (`powercfg /change standby-timeout-ac 0`), fechem jogos e
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\diloco.ps1 --config configs\language-001-125m.yaml --share SHARE --run e007 --worker 0 --steps 25 --half
-powershell -ExecutionPolicy Bypass -File scripts\diloco.ps1 --config configs\language-001-125m.yaml --share SHARE --run e007 --worker 1 --steps 50 --half
+powershell -ExecutionPolicy Bypass -File scripts\diloco.ps1 --config configs\language-001-125m.yaml --share SHARE --run e007 --worker 1 --steps 90 --half
 ```
 
-A primeira linha é a da 1080 e a segunda a da 3060. Troquem o 50 por `25 × (velocidade da 3060 ÷ velocidade da 1080)`. O `--half` tem de estar nas duas.
+A primeira linha é a da 1080 e a segunda a da 3060. O 90 vem das velocidades medidas no E006: `25 × (16.071 ÷ 4.482)`. O `--half` tem de estar nas duas.
 
-Cada rodada deve levar perto de 1 hora e enviar cerca de 250 MB por máquina. Uma queda perde no máximo a rodada em curso.
+Cada rodada deve levar perto de 50 minutos, são umas 42 rodadas, e cada máquina envia cerca de 250 MB por rodada. Uma queda perde no máximo a rodada em curso.
 
 ### 7.4. Depois
 
