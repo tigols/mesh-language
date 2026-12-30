@@ -84,7 +84,7 @@ A meta é treinar o modelo de 125M (2,5 bilhões de tokens) com a GTX 1080 e a R
 
 ### 7.1. Medir antes (E006)
 
-Nas duas máquinas, rode os comandos do topo de [`configs/medir-125m.yaml`](../configs/medir-125m.yaml). Somem os `tokens_per_sec` das duas. **Precisa dar pelo menos 10.500.** Abaixo disso, a corrida não cabe em 3 dias.
+Nas duas máquinas, rode os comandos do topo de [`configs/medir-125m.yaml`](../configs/medir-125m.yaml). Somem os `tokens_per_sec` das duas. A RTX 3060 sozinha mediu 16.071, o que já dá 43 horas. Por isso, para a corrida a duas valer a pena, **a soma precisa passar de 18.000** (ser mais rápida que a 3060 sozinha, mesmo com 10% do tempo parado).
 
 ### 7.2. Preparar
 

@@ -88,8 +88,8 @@ Os tokens por segundo aparecem no log do treino e em `metrics.jsonl`, na pasta d
 - **Hipótese:** somadas, as duas placas passam de 10.500 tokens/s no 125M, o mínimo para 2,5 bilhões de tokens em menos de 72 h com folga de 10%.
 - **Config:** `configs/medir-125m.yaml` (20 passos) · **Commit:** ______
 - **No piloto de 20M (não vale para a meta):** RTX 3060 com 58.736 tokens/s no passo 30, em bf16 (30/12/2026). GTX 1080 com ~24.400, medido no E002.
-- **Tokens/s no 125M:** 1080 ______ · 3060 ______ · **Soma:** ______
-- **Horas previstas, juntas:** ______ · **só a 3060:** ______
+- **Tokens/s no 125M:** 1080 ______ · 3060 16.071 (passo 20, bf16, 30/12/2026) · **Soma:** ______
+- **Horas previstas, juntas:** ______ (projeção: ~34, com a 1080 em ~6.700 tokens/s e 10% parado) · **só a 3060:** 43
 - **Conclusão:** a preencher.
 
 ## E007 · O 125M em duas máquinas (teste da MESH funcionando)
