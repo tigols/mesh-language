@@ -16,8 +16,9 @@ Os tokens por segundo aparecem no log do treino e em `metrics.jsonl`, na pasta d
 | E001 | Kaggle T4 x2 | fp16 | ~83 mil (estimado) | ~3,3 h | concluído, perplexidade 30,21 |
 | E002 | GTX 1080 8 GB | fp32 | ~24 mil (estimado) | ~11,7 h | concluído, perplexidade 30,23 |
 | E003 | GTX 1650 4 GB | fp32 | | | planejado |
-| E004 | GTX 1080 sozinha, só a parte dela | fp32 | | | planejado |
-| E005 | DiLoCo, GTX 1080 + GTX 1650 | fp32 | | | planejado |
+| E004 | RTX 3060 sozinha, só a parte dela | bf16 | | | planejado |
+| E005 | DiLoCo, GTX 1080 + RTX 3060 | fp32 e bf16 | | | planejado |
+| E006 | RTX 3060 12 GB, piloto e 125M | bf16 | | | planejado |
 
 ## E000 · Teste de fumaça em CPU (exemplo)
 
@@ -56,28 +57,36 @@ Os tokens por segundo aparecem no log do treino e em `metrics.jsonl`, na pasta d
 - **Hipótese:** o piloto cabe em 4 GB em fp32, sem `NaN`, a cerca de um terço da velocidade da GTX 1080 (estimativa pela ficha técnica).
 - **Modelo da GPU:** GTX 1650, 4 GB
 - **Config:** `configs/piloto-20m.yaml` · **Semente:** 42 · **Commit:** ______
-- **Primeiro, medir:** preparar os dados e rodar `python -m mesh.train --config configs/piloto-20m.yaml --max-steps 30`. **Depois, se puder deixar rodando:** `scripts/run.ps1` ou `scripts/run.sh` até o fim (estimativa de 14 h; dá para retomar).
+- **Opcional, deixar rodando:** `scripts/run.ps1` ou `scripts/run.sh` até o fim (estimativa de 14 h; se cair, o mesmo comando retoma). Não trava os outros experimentos.
 - **Tokens treinados:** ______ · **Tokens/s:** ______ · **Memória de pico:** ______
 - **Tempo por bilhão de tokens:** ______ h
 - **Perplexidade no texto separado:** ______
 - **Conclusão:** a preencher.
 
-## E004 · Controle: a GTX 1080 sozinha com a parte dela
+## E004 · Controle: a RTX 3060 sozinha com a parte dela
 
-- **Hipótese:** treinando só a parte dos tokens que lhe cabe no E005, a GTX 1080 fica com perplexidade pior que a do E005.
+- **Hipótese:** treinando só a parte dos tokens que lhe cabe no E005, a RTX 3060 fica com perplexidade pior que a do E005.
 - **Comando:** `python -m mesh.diloco --config configs/piloto-20m.yaml --solo TOKENS` ([guia](setup/diloco.md))
 - **Commit:** ______ · **Tokens:** ______ · **Perplexidade:** ______
 - **Conclusão:** a preencher.
 
-## E005 · DiLoCo entre duas casas
+## E005 · DiLoCo entre duas máquinas
 
-- **Hipótese:** duas casas, trocando pesos só a cada rodada, treinam o piloto com perplexidade até 5% pior que a do E001.
+- **Hipótese:** duas máquinas, trocando pesos só a cada rodada, treinam o piloto com perplexidade até 5% pior que a do E001.
 - **Comando:** `python -m mesh.diloco` com `--worker 0` e `--worker 1` ([guia](setup/diloco.md))
 - **Régua, fixada antes de rodar:**
-  - **Sucesso:** perplexidade até 31,7, melhor que o E004, as duas casas contribuem e menos de 10% do tempo parado (envio e espera).
+  - **Sucesso:** perplexidade até 31,7, melhor que o E004, as duas máquinas contribuem e menos de 10% do tempo parado (envio e espera).
   - **Parcial:** termina e cumpre só parte do sucesso: fica até 31,7 sem ganhar do E004, ou ganha do E004 mas passa de 31,7, fica 10% ou mais parado ou precisa de conserto na mão.
   - **Fracasso:** não termina em 3 tentativas, ou passa de 31,7 sem ganhar do E004. Publicar mesmo assim.
-  - **Ressalva:** a GTX 1650 deve fazer só cerca de um quarto dos tokens, então a vantagem sobre o E004 pode ser pequena demais para medir.
 - **Commit:** ______ · **Passos por rodada:** ______ e ______ · **Rodadas:** ______
 - **Perplexidade:** ______ · **Tempo:** ______ · **Parado:** ______ %
 - **Conclusão:** a preencher.
+
+## E006 · RTX 3060 12 GB: velocidade no piloto e no 125M
+
+- **Hipótese:** o 125M cabe em 12 GB em bf16, com micro-lote de 8, e 2,5 bilhões de tokens levam de 3 a 4 dias (estimativa teórica).
+- **Configs:** `configs/piloto-20m.yaml` (30 passos) e `configs/medir-125m.yaml` (20 passos) · **Commit:** ______
+- **Tokens/s no piloto:** ______ · **Tokens/s no 125M:** ______ · **Memória de pico:** ______
+- **Horas para 2,5 bilhões de tokens no 125M:** ______
+- **Conclusão:** a preencher.
+

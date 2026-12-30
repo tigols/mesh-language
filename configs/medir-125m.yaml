@@ -1,0 +1,31 @@
+# Speed and memory check for the 125M model on a new machine. Not a real run.
+#   python -m mesh.data --config configs/medir-125m.yaml --stage sample
+#   python -m mesh.tokenizer --config configs/medir-125m.yaml
+#   python -m mesh.data --config configs/medir-125m.yaml --stage tokenize
+#   python -m mesh.train --config configs/medir-125m.yaml --resume auto --max-steps 20
+name: medir-125m
+out_dir: runs/medir-125m
+seed: 42
+
+vocab_size: 32000
+hidden_size: 768
+num_layers: 12
+num_heads: 12
+intermediate_size: 2560
+context_length: 1024
+
+source: Polygl0t/gigaverbo-v2
+hf_config: edu_high
+hf_split: train
+hf_revision: 7058ccf19eaeaf4505a96fc7e5305a01fc441fd8
+text_column: text
+shuffle_buffer: 10000
+train_tokens: 40000000
+val_tokens: 1000000
+tokenizer_sample_chars: 100000000
+
+batch_tokens: 524288
+lr: 6.0e-4
+warmup_steps: 500
+log_every: 5
+checkpoint_every: 0
