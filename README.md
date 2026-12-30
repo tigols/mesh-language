@@ -6,6 +6,8 @@
 
 Intelligence is better when built together.
 
+[Leia o manifesto da MESH](MANIFESTO.md)
+
 ![Status](https://img.shields.io/badge/fase-piloto%2020M-2f6bff)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-Apache%202.0-0b1640)
 ![Custo para você](https://img.shields.io/badge/custo%20para%20voc%C3%AA-R%24%200-1f9d55)
