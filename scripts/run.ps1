@@ -15,15 +15,15 @@ $OutDir = & $Python -c "import sys; from mesh.config import load_config; print(l
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 Start-Transcript -Path (Join-Path $OutDir "run.log") -Append | Out-Null
 $start = Get-Date
+$script:ExitCode = 0
 
 function Step([string]$Name, [string[]]$Arguments) {
     Write-Host ""
     Write-Host "== $Name ($(Get-Date -Format 'HH:mm')) =="
     & $Python @Arguments
     if ($LASTEXITCODE -ne 0) {
-        Write-Host "Falhou em: $Name (código $LASTEXITCODE). Rode o mesmo comando de novo para continuar."
-        Stop-Transcript | Out-Null
-        exit $LASTEXITCODE
+        $script:ExitCode = $LASTEXITCODE
+        throw "Falhou em: $Name (código $LASTEXITCODE). O erro está nas linhas acima. Rode o mesmo comando de novo para continuar."
     }
 }
 
@@ -40,6 +40,11 @@ try {
     }
     Write-Host ""
     Write-Host "Tudo pronto em $([int]((Get-Date) - $start).TotalMinutes) min. Log completo: $OutDir\run.log"
+} catch {
+    Write-Host ""
+    Write-Host $_.Exception.Message
+    if ($script:ExitCode -eq 0) { $script:ExitCode = 1 }
 } finally {
-    Stop-Transcript | Out-Null
+    try { Stop-Transcript | Out-Null } catch { }
 }
+exit $script:ExitCode
