@@ -13,9 +13,11 @@ Os tokens por segundo aparecem no log do treino e em `metrics.jsonl`, na pasta d
 | ID | Máquina | Precisão | Tokens/s | Horas por bilhão de tokens | Situação |
 |---|---|---|---|---|---|
 | E000 | CPU | fp32 | | | planejado |
-| E001 | Kaggle T4 x2 | fp16 | 30,21 | 80 min | concluído |
-| E002 | GTX 1080 8 GB | fp32 | | | planejado |
-| E003 | RTX 16 GB | bf16 | | | planejado |
+| E001 | Kaggle T4 x2 | fp16 | ~83 mil (estimado) | ~3,3 h | concluído, perplexidade 30,21 |
+| E002 | GTX 1080 8 GB | fp32 | ~24 mil (estimado) | ~11,7 h | concluído, perplexidade 30,23 |
+| E003 | GTX 1650 4 GB | fp32 | | | planejado |
+| E004 | GTX 1080 sozinha, só a parte dela | fp32 | | | planejado |
+| E005 | DiLoCo, GTX 1080 + GTX 1650 | fp32 | | | planejado |
 
 ## E000 · Teste de fumaça em CPU (exemplo)
 
@@ -41,20 +43,41 @@ Os tokens por segundo aparecem no log do treino e em `metrics.jsonl`, na pasta d
 ## E002 · Piloto 20M na GTX 1080 (fp32)
 
 - **Hipótese:** o piloto cabe em 8 GB em fp32, com perplexidade a menos de 2% da obtida no E001.
+- **Config:** `configs/piloto-20m.yaml` · **Semente:** 42 · **Commit:** não anotado (a corrida foi retomada de checkpoint, com correções até o 66634d2)
+- **Comando:** `scripts/run.ps1 -Config configs\piloto-20m.yaml` (Windows)
+- **Tokens treinados:** 400M (configurados) · **Tokens/s:** ~24 mil (estimado a partir do tempo) · **Memória de pico:** não medida
+- **Tempo de treino:** 280 min (relatório)
+- **Tempo por bilhão de tokens:** ~11,7 h (estimado)
+- **Perplexidade no texto separado:** 30,23
+- **Conclusão:** reprodução bem-sucedida. A diferença para o E001 é de 0,02 (menos de 0,1%), dentro da faixa de 29,6 a 30,8, em outra máquina, outro sistema e outra precisão. A placa caiu uma vez quando um jogo disputou a memória, e a corrida foi retomada.
+
+## E003 · Piloto 20M na GTX 1650 (fp32)
+
+- **Hipótese:** o piloto cabe em 4 GB em fp32, sem `NaN`, a cerca de um terço da velocidade da GTX 1080 (estimativa pela ficha técnica).
+- **Modelo da GPU:** GTX 1650, 4 GB
 - **Config:** `configs/piloto-20m.yaml` · **Semente:** 42 · **Commit:** ______
-- **Comando:** `bash scripts/run.sh --config configs/piloto-20m.yaml`
+- **Primeiro, medir:** preparar os dados e rodar `python -m mesh.train --config configs/piloto-20m.yaml --max-steps 30`. **Depois, se puder deixar rodando:** `scripts/run.ps1` ou `scripts/run.sh` até o fim (estimativa de 14 h; dá para retomar).
 - **Tokens treinados:** ______ · **Tokens/s:** ______ · **Memória de pico:** ______
 - **Tempo por bilhão de tokens:** ______ h
 - **Perplexidade no texto separado:** ______
 - **Conclusão:** a preencher.
 
-## E003 · Piloto 20M na RTX (bf16)
+## E004 · Controle: a GTX 1080 sozinha com a parte dela
 
-- **Hipótese:** com bf16, a RTX é a máquina local mais rápida por bilhão de tokens.
-- **Modelo exato da GPU:** ______ (bf16 pede série 30 ou mais nova; na série 20 o código usa fp16)
-- **Config:** `configs/piloto-20m.yaml` · **Semente:** 42 · **Commit:** ______
-- **Comando:** `bash scripts/run.sh --config configs/piloto-20m.yaml`
-- **Tokens treinados:** ______ · **Tokens/s:** ______ · **Memória de pico:** ______
-- **Tempo por bilhão de tokens:** ______ h
-- **Perplexidade no texto separado:** ______
+- **Hipótese:** treinando só a parte dos tokens que lhe cabe no E005, a GTX 1080 fica com perplexidade pior que a do E005.
+- **Comando:** `python -m mesh.diloco --config configs/piloto-20m.yaml --solo TOKENS` ([guia](setup/diloco.md))
+- **Commit:** ______ · **Tokens:** ______ · **Perplexidade:** ______
+- **Conclusão:** a preencher.
+
+## E005 · DiLoCo entre duas casas
+
+- **Hipótese:** duas casas, trocando pesos só a cada rodada, treinam o piloto com perplexidade até 5% pior que a do E001.
+- **Comando:** `python -m mesh.diloco` com `--worker 0` e `--worker 1` ([guia](setup/diloco.md))
+- **Régua, fixada antes de rodar:**
+  - **Sucesso:** perplexidade até 31,7, melhor que o E004, as duas casas contribuem e menos de 10% do tempo parado (envio e espera).
+  - **Parcial:** termina e cumpre só parte do sucesso: fica até 31,7 sem ganhar do E004, ou ganha do E004 mas passa de 31,7, fica 10% ou mais parado ou precisa de conserto na mão.
+  - **Fracasso:** não termina em 3 tentativas, ou passa de 31,7 sem ganhar do E004. Publicar mesmo assim.
+  - **Ressalva:** a GTX 1650 deve fazer só cerca de um quarto dos tokens, então a vantagem sobre o E004 pode ser pequena demais para medir.
+- **Commit:** ______ · **Passos por rodada:** ______ e ______ · **Rodadas:** ______
+- **Perplexidade:** ______ · **Tempo:** ______ · **Parado:** ______ %
 - **Conclusão:** a preencher.

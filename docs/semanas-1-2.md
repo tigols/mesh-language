@@ -26,9 +26,9 @@ Tudo aqui é gratuito. O teto é R$ 0.
 | [ ] | Criar conta ou organização no Hugging Face e gerar um token de escrita | F2 | 20 min | `hf auth whoami` mostra a conta certa |
 | [ ] | Criar conta no Kaggle com telefone verificado | ambos | 15 min | as opções GPU T4 x2 e Internet aparecem no notebook |
 | [ ] | Adicionar o token como Secret `HF_TOKEN` no Kaggle | F2 | 10 min | o notebook imprime "HF_TOKEN encontrado nos Secrets." |
-| [ ] | Confirmar o modelo exato da RTX | quem tem a máquina | 5 min | modelo anotado no E003 |
+| [ ] | Confirmar o modelo exato da segunda GPU (é uma GTX 1650 de 4 GB) | quem tem a máquina | 5 min | modelo anotado no E003 |
 | [ ] | Instalar e rodar `python -m mesh.hardware` na GTX 1080 e colar a saída numa issue ([guia](../setup/README.md)) | quem tem a máquina | 1 h | issue com a saída; esperado `precisão: fp32` |
-| [ ] | O mesmo na RTX | quem tem a máquina | 1 h | issue com a saída; esperado `bf16` (série 30 ou mais nova) |
+| [ ] | O mesmo na GTX 1650 | quem tem a máquina | 1 h | issue com a saída; esperado `fp32` |
 | [ ] | Rodar o teste de fumaça nas duas máquinas (`configs/teste-cpu.yaml`; comandos no [guia](../setup/README.md)) | quem tem cada máquina | 30 min por máquina | aparece o "relatório de reprodução" e o E000 está preenchido |
 | [ ] | Rodar o notebook do Kaggle com T4 x2 | F1 | 15 min, mais a espera | relatório colado numa issue e E001 preenchido |
 | [ ] | Pedir acesso ao cluster de GPU da universidade | F1 ou F2, quem tiver vínculo | 30 min, mais a resposta deles | pedido enviado; resposta (GPUs, horas, regras de publicação) anotada numa issue |

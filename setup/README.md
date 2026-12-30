@@ -5,7 +5,7 @@ Escolha a seção da sua máquina. Todos os comandos são executados na pasta do
 | Máquina | Para que serve | Precisão | PyTorch |
 |---|---|---|---|
 | GTX 1080, 8 GB | treino e experimentos | fp32 | 2.14 com CUDA 12.6 |
-| RTX, 16 GB | treino e experimentos | bf16 (série 30 ou mais nova) | versão atual |
+| GTX 1650, 4 GB | treino do piloto | fp32 | 2.14 com CUDA 12.6 |
 | Notebook com GPU de 2 GB | desenvolvimento e testes | fp32 em CPU | qualquer versão atual |
 
 ## Antes de começar
@@ -100,22 +100,13 @@ O Ubuntu 24.04 já traz o Python 3.12. Clone dentro do WSL (em `~`), não em `/m
 
 As mesmas versões também estão em [`requirements-gtx1080.txt`](requirements-gtx1080.txt).
 
-## B. RTX de 16 GB
+## B. GTX 1650 (4 GB)
 
-O fluxo é o mesmo da seção A (Windows nativo ou WSL2). Muda só a linha do PyTorch, que usa a versão atual.
+Siga a seção A inteira, inclusive a mesma versão do PyTorch (`torch==2.14.*` com `cu126`). Usar a mesma versão nas duas casas tira uma diferença do caminho.
 
-Antes de instalar, abra [pytorch.org/get-started/locally](https://pytorch.org/get-started/locally/) e copie o comando indicado lá para o seu sistema, porque o índice CUDA muda entre versões. Quando este guia foi escrito, um comando válido era:
+A 1650 treina em fp32, porque a série GTX 16 pode gerar `NaN` em fp16 ([relato](https://github.com/pytorch/pytorch/issues/58123)). O esperado em `python -m mesh.hardware` é `precisão: fp32`, e o micro-lote do piloto fica pequeno para caber em 4 GB. O modelo de 125M não é para esta placa.
 
-```bash
-pip install torch --index-url https://download.pytorch.org/whl/cu132
-pip install -e .
-python -m mesh.hardware
-bash scripts/run.sh --config configs/teste-cpu.yaml
-```
-
-No Windows nativo, troque a última linha pelos cinco comandos do passo A1.5. Mantenha o driver NVIDIA atualizado.
-
-O esperado é `precisão: bf16` se a placa for série 30 ou mais nova. Se for série 20, o esperado é `fp16`. Veja também [`requirements-rtx.txt`](requirements-rtx.txt).
+Durante o treino, feche jogos e outros programas que usem a GPU. Veja também [`requirements-gtx1650.txt`](requirements-gtx1650.txt).
 
 ## C. Notebook com GPU de 2 GB
 

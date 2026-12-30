@@ -1,5 +1,0 @@
-# RTX 16 GB (série 30 ou mais nova).
-# Confira em https://pytorch.org/get-started/locally/ qual índice CUDA é o atual antes de instalar.
-# Uso: pip install -r setup/requirements-rtx.txt   e depois   pip install -e .
---index-url https://download.pytorch.org/whl/cu132
-torch>=2.14

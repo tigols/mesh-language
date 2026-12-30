@@ -1,0 +1,4 @@
+# GTX 1650, 4 GB (Turing). Treina em fp32: a série 16 pode gerar NaN em fp16.
+# Uso: pip install -r setup/requirements-gtx1650.txt   e depois   pip install -e .
+--index-url https://download.pytorch.org/whl/cu126
+torch==2.14.*
