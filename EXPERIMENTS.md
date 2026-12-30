@@ -13,7 +13,7 @@ Os tokens por segundo aparecem no log do treino e em `metrics.jsonl`, na pasta d
 | ID | Máquina | Precisão | Tokens/s | Horas por bilhão de tokens | Situação |
 |---|---|---|---|---|---|
 | E000 | CPU | fp32 | | | planejado |
-| E001 | Kaggle T4 x2 | fp16 | | | planejado |
+| E001 | Kaggle T4 x2 | fp16 | 30,21 | 80 min | concluído |
 | E002 | GTX 1080 8 GB | fp32 | | | planejado |
 | E003 | RTX 16 GB | bf16 | | | planejado |
 
@@ -30,12 +30,13 @@ Os tokens por segundo aparecem no log do treino e em `metrics.jsonl`, na pasta d
 ## E001 · Piloto 20M no Kaggle T4 x2
 
 - **Hipótese:** o piloto de ~20M treina em uma sessão do Kaggle com fp16, sem perda `NaN`.
-- **Config:** `configs/piloto-20m.yaml` · **Semente:** 42 · **Commit:** ______
+- **Config:** `configs/piloto-20m.yaml` · **Semente:** 42 · **Commit:** 2a0f7ff
 - **Comando:** `notebooks/piloto-kaggle.ipynb`, com **Save & Run All**
-- **Tokens treinados:** ______ · **Tokens/s:** ______
-- **Tempo por bilhão de tokens:** ______ h
-- **Perplexidade no texto separado:** ______
-- **Conclusão:** a preencher.
+- **Tokens treinados:** 400M (configurados) · **Tokens/s:** ~83 mil (estimado a partir do tempo)
+- **Tempo de treino:** 80 min (relatório) · sessão inteira, com preparação: ~100 min
+- **Tempo por bilhão de tokens:** ~3,3 h (estimado)
+- **Perplexidade no texto separado:** 30,21
+- **Conclusão:** hipótese confirmada. O fp16 com GradScaler e o DDP em 2 GPUs funcionaram de primeira, e uma sessão de 12 h comporta com folga o piloto. Esta é a referência para o E002: a GTX precisa chegar a menos de 2% de 30,21 (entre 29,6 e 30,8).
 
 ## E002 · Piloto 20M na GTX 1080 (fp32)
 
