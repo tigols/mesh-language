@@ -62,9 +62,9 @@ Escolha **uma**. Se estiver em dúvida, fique com a recomendada.
 
 ## Passo 2 · Abra o notebook
 
-> O notebook do piloto ainda está sendo preparado. Quando estiver pronto, o botão "Abrir no Kaggle" aparece aqui.
+**[→ Abrir o notebook no Kaggle](https://kaggle.com/kernels/welcome?src=https://github.com/tigols/mesh-language/blob/main/notebooks/piloto-kaggle.ipynb)**
 
-O notebook abre no Kaggle, já pronto. Você não instala nada.
+Se o notebook não aparecer, crie um notebook no Kaggle e use **File → Import Notebook → GitHub** com `tigols/mesh-language`. Você não instala nada.
 
 ## Passo 3 · Rode
 

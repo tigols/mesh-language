@@ -128,3 +128,56 @@ def test_parameter_counts(name, low, high):
         count = count_parameters(build_model(cfg))
     print(f"{name}: {count:,}")
     assert low <= count <= high
+
+
+def start(*args):
+    return subprocess.Popen(
+        [sys.executable, "-m", *args], cwd=ROOT, env=ENV,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+    )
+
+
+def diloco_args(path, share, worker, steps):
+    return ["mesh.diloco", "--config", str(path), "--share", str(share), "--run", "t",
+            "--worker", str(worker), "--steps", str(steps), "--poll", "0.2", "--timeout", "5"]
+
+
+def test_diloco_two_machines(tmp_path):
+    share = tmp_path / "share"
+    paths = [make_config(tmp_path, name, train_tokens=32768) for name in ("casa_a", "casa_b")]
+    for path in paths:
+        prepare(path)
+    # 4 + 4 local steps of 2048 tokens per round: 2 rounds for 32768 tokens
+    workers = [start(*diloco_args(p, share, i, steps)) for i, (p, steps) in enumerate(zip(paths, (4, 4)))]
+    outputs = [w.communicate(timeout=600)[0] for w in workers]
+    assert [w.returncode for w in workers] == [0, 0], "\n".join(outputs)
+
+    folders = [Path(load_config(p).out_dir) / "diloco" / "t" / f"worker{i}" for i, p in enumerate(paths)]
+    reports = [(f / "relatorio.txt").read_text().splitlines() for f in folders]
+    assert reports[0][1] == "modelo: teste-cpu (diloco)"
+    assert reports[0][2] == reports[1][2]  # same model, same perplexity
+    states = [torch.load(f / "state.pt", weights_only=True) for f in folders]
+    for name, weight in states[0]["weights"].items():
+        assert torch.equal(weight, states[1]["weights"][name]), name
+
+    # running again resumes: nothing is retrained and the report is the same
+    again = run(*diloco_args(paths[0], share, 0, 4))
+    assert "Retomando depois da rodada" in again and "  passo local" not in again
+
+
+def test_diloco_refuses_a_different_setup(tmp_path):
+    share = tmp_path / "share"
+    paths = [make_config(tmp_path, "a", train_tokens=32768), make_config(tmp_path, "b", train_tokens=32768, lr=1e-3)]
+    for path in paths:
+        prepare(path)
+    workers = [start(*diloco_args(p, share, i, 4)) for i, p in enumerate(paths)]
+    outputs = [w.communicate(timeout=600)[0] for w in workers]
+    assert all(w.returncode != 0 for w in workers)
+    assert "diferente" in "".join(outputs)
+
+
+def test_solo_control(tmp_path):
+    path = make_config(tmp_path, "solo")
+    prepare(path)
+    output = run("mesh.diloco", "--config", str(path), "--solo", "4096")
+    assert "modelo: teste-cpu (sozinho)" in output

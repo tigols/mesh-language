@@ -13,9 +13,11 @@ Os tokens por segundo aparecem no log do treino e em `metrics.jsonl`, na pasta d
 | ID | Máquina | Precisão | Tokens/s | Horas por bilhão de tokens | Situação |
 |---|---|---|---|---|---|
 | E000 | CPU | fp32 | | | planejado |
-| E001 | Kaggle T4 x2 | fp16 | 30,21 | 80 min | concluído |
+| E001 | Kaggle T4 x2 | fp16 | ~83 mil (estimado) | ~3,3 h | concluído, perplexidade 30,21 |
 | E002 | GTX 1080 8 GB | fp32 | | | planejado |
 | E003 | RTX 16 GB | bf16 | | | planejado |
+| E004 | RTX sozinha, só a parte dela | bf16 | | | planejado |
+| E005 | DiLoCo, GTX + RTX | fp32 + bf16 | | | planejado |
 
 ## E000 · Teste de fumaça em CPU (exemplo)
 
@@ -57,4 +59,23 @@ Os tokens por segundo aparecem no log do treino e em `metrics.jsonl`, na pasta d
 - **Tokens treinados:** ______ · **Tokens/s:** ______ · **Memória de pico:** ______
 - **Tempo por bilhão de tokens:** ______ h
 - **Perplexidade no texto separado:** ______
+- **Conclusão:** a preencher.
+
+## E004 · Controle: a RTX sozinha com a parte dela
+
+- **Hipótese:** treinando só a parte dos tokens que lhe cabe no E005, a RTX fica com perplexidade pior que a do E005.
+- **Comando:** `python -m mesh.diloco --config configs/piloto-20m.yaml --solo TOKENS` ([guia](setup/diloco.md))
+- **Commit:** ______ · **Tokens:** ______ · **Perplexidade:** ______
+- **Conclusão:** a preencher.
+
+## E005 · DiLoCo entre duas casas
+
+- **Hipótese:** duas casas, trocando pesos só a cada rodada, treinam o piloto com perplexidade até 5% pior que a do E001.
+- **Comando:** `python -m mesh.diloco` com `--worker 0` e `--worker 1` ([guia](setup/diloco.md))
+- **Régua, fixada antes de rodar:**
+  - **Sucesso:** perplexidade até 31,7, melhor que o E004, as duas casas contribuem e menos de 10% do tempo parado (envio e espera).
+  - **Parcial:** melhor que o E004, mas acima de 31,7, com 10% ou mais parado, ou com conserto na mão.
+  - **Fracasso:** não é melhor que o E004, ou não termina em 3 tentativas. Publicar mesmo assim.
+- **Commit:** ______ · **Passos por rodada:** ______ e ______ · **Rodadas:** ______
+- **Perplexidade:** ______ · **Tempo:** ______ · **Parado:** ______ %
 - **Conclusão:** a preencher.

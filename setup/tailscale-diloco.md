@@ -1,6 +1,6 @@
 # Conectar a GTX e a RTX com Tailscale
 
-Preparação para o experimento de treino distribuído das **semanas 5 a 7**. O código DiLoCo **ainda não existe** e será escrito nessas semanas. Este guia só conecta as duas máquinas e mede a rede.
+Preparação para o experimento de treino distribuído das **semanas 5 a 7**. O código DiLoCo está em `mesh/diloco.py` e troca as rodadas pelo Hugging Face, sem precisar do Tailscale: veja o [guia](diloco.md). Este guia é a alternativa de conexão direta e a medição da rede.
 
 O DiLoCo treina cada máquina separadamente por muitos passos e sincroniza os pesos de tempos em tempos. Por isso dá para tentar pela internet de casa, e a banda de **upload** pesa bastante.
 
