@@ -200,7 +200,7 @@ def main() -> None:
         )
 
     if resume:
-        model = LlamaForCausalLM.from_pretrained(resume, dtype=torch.float32, attn_implementation="sdpa")
+        model = LlamaForCausalLM.from_pretrained(resume, dtype=torch.float32, attn_implementation="sdpa", use_kernels=False)
     else:
         model = build_model(cfg)
     model.config.use_cache = False

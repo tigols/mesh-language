@@ -1,4 +1,4 @@
-# Reproduce a run end to end on Windows PowerShell: prepare data, train, evaluate.
+﻿# Reproduce a run end to end on Windows PowerShell: prepare data, train, evaluate.
 #   powershell -ExecutionPolicy Bypass -File scripts\run.ps1 -Config configs\piloto-20m.yaml
 # Safe to run again: finished steps are skipped and training resumes.
 # Everything printed also goes to <out_dir>\run.log.

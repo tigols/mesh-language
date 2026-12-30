@@ -79,7 +79,7 @@ def main() -> None:
     torch.manual_seed(cfg.seed)
     hw = detect()
     device = torch.device(hw.device)
-    model = LlamaForCausalLM.from_pretrained(path, dtype=torch.float32, attn_implementation="sdpa")
+    model = LlamaForCausalLM.from_pretrained(path, dtype=torch.float32, attn_implementation="sdpa", use_kernels=False)
     model.to(device).eval()
     tokenizer = PreTrainedTokenizerFast.from_pretrained(path)
     dtype = {"bf16": torch.bfloat16, "fp16": torch.float16}.get(hw.precision)
