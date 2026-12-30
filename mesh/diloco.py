@@ -72,6 +72,13 @@ class FolderShare:
         path = self.root / name
         return path if path.exists() else None
 
+    def discard(self, path: Path) -> None:
+        pass
+
+    def cleanup(self, run: str) -> None:
+        for path in (self.root / run).glob("round_*/*.safetensors"):
+            path.unlink()
+
 
 class HubShare:
     """A Hugging Face model repository. Every collaborator needs a write token."""
@@ -94,6 +101,19 @@ class HubShare:
         if not _retry(lambda: self.api.file_exists(self.repo, name), f"procurar {name}"):
             return None
         return Path(_retry(lambda: self.api.hf_hub_download(self.repo, name), f"baixar {name}"))
+
+    def discard(self, path: Path) -> None:
+        """Delete a downloaded file from the local cache; it can be fetched again."""
+        for target in (path.resolve(), path):
+            target.unlink(missing_ok=True)
+
+    def cleanup(self, run: str) -> None:
+        """Remove the weight files of a finished run and free the storage for good."""
+        names = [n for n in self.api.list_repo_files(self.repo)
+                 if n.startswith(f"{run}/round_") and n.endswith(".safetensors")]
+        for start in range(0, len(names), 100):
+            self.api.delete_files(self.repo, names[start : start + 100])
+        self.api.super_squash_history(self.repo)  # deleted files still count until this
 
 
 def _retry(action, what: str, attempts: int = 8):
@@ -155,11 +175,11 @@ def load_delta(path: Path, reference: dict) -> dict:
     if delta.keys() != reference.keys():
         raise SystemExit(f"{path.name}: os pesos recebidos não são deste modelo.")
     for name, tensor in delta.items():
-        if tensor.shape != reference[name].shape or tensor.dtype != torch.float32:
+        if tensor.shape != reference[name].shape or tensor.dtype not in (torch.float32, torch.float16):
             raise SystemExit(f"{path.name}: formato errado em {name}.")
         if not torch.isfinite(tensor).all():
             raise SystemExit(f"{path.name}: {name} tem NaN ou infinito. A rodada foi recusada.")
-    return delta
+    return {name: tensor.float() for name, tensor in delta.items()}
 
 
 def outer_step(weights: dict, momentum: dict, deltas: list, tokens: list, lr: float, beta: float) -> None:
@@ -315,6 +335,7 @@ def hello(cfg: Config, trainer: Trainer, args) -> dict:
         "step_tokens": trainer.step_tokens,
         "outer_lr": args.outer_lr,
         "outer_momentum": args.outer_momentum,
+        "half": args.half,
         "config": {name: getattr(cfg, name) for name in SHARED_FIELDS},
         "tokenizer_sha256": tokenizer_hash(cfg),
         "gpu": trainer.hw.name,
@@ -328,6 +349,7 @@ def check_peers(peers: list, mine: dict) -> None:
         "workers": "o número de máquinas (--workers)",
         "outer_lr": "--outer-lr",
         "outer_momentum": "--outer-momentum",
+        "half": "--half",
         "config": "o config (ou o commit)",
         "tokenizer_sha256": "o tokenizer",
     }
@@ -408,7 +430,7 @@ def run_diloco(cfg: Config, data, args) -> None:
 
     state_path = folder / "state.pt"
     momentum = {name: torch.zeros_like(w) for name, w in weights.items()}
-    done, phase, clock = 0, "aggregated", {"train": 0.0, "idle": 0.0}
+    done, phase, clock = 0, "aggregated", {"train": 0.0, "idle": 0.0, "start": time.time()}
     if state_path.exists():
         state = torch.load(state_path, map_location="cpu", weights_only=True)
         weights, momentum = state["weights"], state["momentum"]
@@ -431,16 +453,20 @@ def run_diloco(cfg: Config, data, args) -> None:
             start = time.time()
             trainer.train(steps[args.worker], (round_ - 1) * sum(tokens), sum(tokens))
             local = get_weights(trainer.model)
-            save_file({name: weights[name] - local[name] for name in weights}, delta_path)
+            delta = {name: weights[name] - local[name] for name in weights}
+            if args.half:  # half the upload; every machine reads the same rounded values
+                delta = {name: tensor.half() for name, tensor in delta.items()}
+            save_file(delta, delta_path)
             clock["train"] += time.time() - start
             checkpoint("trained")  # from here on the delta is never recomputed
         start = time.time()
         if not share.get(remote(round_, args.worker, ".safetensors")):
             share.put(remote(round_, args.worker, ".safetensors"), delta_path)
-        deltas = [
-            load_delta(wait_for(share, remote(round_, w, ".safetensors"), args.poll, args.timeout), weights)
-            for w in range(args.workers)
-        ]
+        deltas = []
+        for w in range(args.workers):
+            found = wait_for(share, remote(round_, w, ".safetensors"), args.poll, args.timeout)
+            deltas.append(load_delta(found, weights))
+            share.discard(found)
         outer_step(weights, momentum, deltas, tokens, args.outer_lr, args.outer_momentum)
 
         digest = weights_hash(weights)
@@ -462,6 +488,7 @@ def run_diloco(cfg: Config, data, args) -> None:
     finish(cfg, trainer, folder, "diloco", [
         f"rodadas: {rounds}",
         f"tempo: {total / 60:.0f} min",
+        f"relógio: {(time.time() - clock['start']) / 3600:.1f} h desde o começo",
         f"parado: {100 * clock['idle'] / max(1e-9, total):.1f}%",
         "gpu: " + " + ".join(p["gpu"] for p in peers),
     ])
@@ -478,11 +505,19 @@ def main() -> None:
     parser.add_argument("--outer-momentum", type=float, default=0.9)
     parser.add_argument("--solo", type=int, metavar="TOKENS", help="controle: treina sozinho com esse total")
     parser.add_argument("--tokenizer", choices=["publish", "fetch"], help="só iguala o tokenizer das casas")
+    parser.add_argument("--half", action="store_true", help="envia as mudanças em fp16 (metade do tamanho)")
+    parser.add_argument("--cleanup", action="store_true", help="depois da corrida: apaga os pesos das rodadas")
     parser.add_argument("--poll", type=float, default=10.0, help="segundos entre consultas")
     parser.add_argument("--timeout", type=float, default=0.0, help="minutos de espera; 0 = sem limite")
     args = parser.parse_args()
     os.environ.setdefault("HF_HUB_DOWNLOAD_TIMEOUT", "60")
     cfg = load_config(args.config)
+    if args.cleanup:
+        if not args.share:
+            raise SystemExit("Informe --share.")
+        open_share(args.share).cleanup(args.run)
+        print(f"Pesos das rodadas de {args.run} apagados.")
+        return
     if args.tokenizer:
         if not args.share:
             raise SystemExit("Informe --share.")

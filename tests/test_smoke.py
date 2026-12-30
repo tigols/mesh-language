@@ -138,9 +138,9 @@ def start(*args):
     )
 
 
-def diloco_args(path, share, worker, steps):
+def diloco_args(path, share, worker, steps, workers=2):
     return ["mesh.diloco", "--config", str(path), "--share", str(share), "--run", "t",
-            "--worker", str(worker), "--steps", str(steps), "--poll", "0.2", "--timeout", "5"]
+            "--worker", str(worker), "--workers", str(workers), "--steps", str(steps), "--poll", "0.2", "--timeout", "5"]
 
 
 def test_diloco_two_machines(tmp_path):
@@ -182,3 +182,39 @@ def test_solo_control(tmp_path):
     prepare(path)
     output = run("mesh.diloco", "--config", str(path), "--solo", "4096")
     assert "modelo: teste-cpu (sozinho)" in output
+
+
+def test_diloco_three_machines_at_different_speeds(tmp_path):
+    share = tmp_path / "share"
+    paths = [make_config(tmp_path, f"m{i}", train_tokens=32768) for i in range(3)]
+    for path in paths:
+        prepare(path)
+    workers = [start(*diloco_args(p, share, i, steps, workers=3)) for i, (p, steps) in enumerate(zip(paths, (1, 3, 7)))]
+    outputs = [w.communicate(timeout=600)[0] for w in workers]
+    assert [w.returncode for w in workers] == [0, 0, 0], "\n".join(outputs)
+    states = [
+        torch.load(Path(load_config(p).out_dir) / "diloco" / "t" / f"worker{i}" / "state.pt", weights_only=True)
+        for i, p in enumerate(paths)
+    ]
+    for name, weight in states[0]["weights"].items():
+        assert all(torch.equal(weight, other["weights"][name]) for other in states[1:]), name
+
+
+def test_diloco_half_precision_updates_and_cleanup(tmp_path):
+    share = tmp_path / "share"
+    paths = [make_config(tmp_path, name, train_tokens=32768) for name in ("a", "b")]
+    for path in paths:
+        prepare(path)
+    workers = [start(*diloco_args(p, share, i, 4), "--half") for i, p in enumerate(paths)]
+    outputs = [w.communicate(timeout=600)[0] for w in workers]
+    assert [w.returncode for w in workers] == [0, 0], "\n".join(outputs)
+    states = [
+        torch.load(Path(load_config(p).out_dir) / "diloco" / "t" / f"worker{i}" / "state.pt", weights_only=True)
+        for i, p in enumerate(paths)
+    ]
+    for name, weight in states[0]["weights"].items():
+        assert torch.equal(weight, states[1]["weights"][name]), name
+    assert any(share.glob("t/round_*/*.safetensors"))
+    run("mesh.diloco", "--config", str(paths[0]), "--share", str(share), "--run", "t", "--cleanup")
+    assert not any(share.glob("t/round_*/*.safetensors"))
+    assert any(share.glob("t/round_*/*.sha256"))

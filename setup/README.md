@@ -6,6 +6,7 @@ Escolha a seção da sua máquina. Todos os comandos são executados na pasta do
 |---|---|---|---|
 | GTX 1080, 8 GB | treino e experimentos | fp32 | 2.14 com CUDA 12.6 |
 | GTX 1650, 4 GB | treino do piloto | fp32 | 2.14 com CUDA 12.6 |
+| RTX 3060, 12 GB | piloto e 125M | bf16 | 2.14 com CUDA 12.6 |
 | Notebook com GPU de 2 GB | desenvolvimento e testes | fp32 em CPU | qualquer versão atual |
 
 ## Antes de começar
@@ -108,7 +109,13 @@ A 1650 treina em fp32, porque a série GTX 16 pode gerar `NaN` em fp16 ([relato]
 
 Durante o treino, feche jogos e outros programas que usem a GPU. Veja também [`requirements-gtx1650.txt`](requirements-gtx1650.txt).
 
-## C. Notebook com GPU de 2 GB
+## C. RTX 3060 (12 GB)
+
+Siga a seção A, com a mesma versão do PyTorch (`torch==2.14.*` com `cu126`). O esperado em `python -m mesh.hardware` é `precisão: bf16`.
+
+É a placa que pode treinar o modelo de 125M. Antes de planejar essa corrida, meça a velocidade com [`configs/medir-125m.yaml`](../configs/medir-125m.yaml), que tem os comandos no topo do arquivo.
+
+## D. Notebook com GPU de 2 GB
 
 Use só para desenvolver e testar em CPU. Não tente treinar na GPU: 2 GB não bastam.
 
