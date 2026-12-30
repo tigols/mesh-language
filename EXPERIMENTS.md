@@ -14,7 +14,7 @@ Os tokens por segundo aparecem no log do treino e em `metrics.jsonl`, na pasta d
 |---|---|---|---|---|---|
 | E000 | CPU | fp32 | | | planejado |
 | E001 | Kaggle T4 x2 | fp16 | ~83 mil (estimado) | ~3,3 h | concluído, perplexidade 30,21 |
-| E002 | GTX 1080 8 GB | fp32 | ~24 mil (estimado) | ~11,7 h | concluído, perplexidade 30,23 |
+| E002 | GTX 1080 8 GB | fp32 | ~24.400 | ~11,7 h | concluído, perplexidade 30,23 |
 | E003 | GTX 1650 4 GB | fp32 | | | planejado |
 | E004 | RTX 3060 sozinha, só a parte dela | bf16 | | | planejado |
 | E005 | DiLoCo, GTX 1080 + RTX 3060 | fp32 e bf16 | | | planejado |
@@ -47,9 +47,9 @@ Os tokens por segundo aparecem no log do treino e em `metrics.jsonl`, na pasta d
 - **Hipótese:** o piloto cabe em 8 GB em fp32, com perplexidade a menos de 2% da obtida no E001.
 - **Config:** `configs/piloto-20m.yaml` · **Semente:** 42 · **Commit:** não anotado (a corrida foi retomada de checkpoint, com correções até o 66634d2)
 - **Comando:** `scripts/run.ps1 -Config configs\piloto-20m.yaml` (Windows)
-- **Tokens treinados:** 400M (configurados) · **Tokens/s:** ~24 mil (estimado a partir do tempo) · **Memória de pico:** não medida
+- **Tokens treinados:** 400M (configurados) · **Tokens/s:** ~24.400 (medido no `metrics.jsonl`, passos 3010 a 3050) · **Memória de pico:** não medida
 - **Tempo de treino:** 280 min (relatório)
-- **Tempo por bilhão de tokens:** ~11,7 h (estimado)
+- **Tempo por bilhão de tokens:** ~11,4 h
 - **Perplexidade no texto separado:** 30,23
 - **Conclusão:** reprodução bem-sucedida. A diferença para o E001 é de 0,02 (menos de 0,1%), dentro da faixa de 29,6 a 30,8, em outra máquina, outro sistema e outra precisão. A placa caiu uma vez quando um jogo disputou a memória, e a corrida foi retomada.
 
@@ -87,7 +87,7 @@ Os tokens por segundo aparecem no log do treino e em `metrics.jsonl`, na pasta d
 
 - **Hipótese:** somadas, as duas placas passam de 10.500 tokens/s no 125M, o mínimo para 2,5 bilhões de tokens em menos de 72 h com folga de 10%.
 - **Config:** `configs/medir-125m.yaml` (20 passos) · **Commit:** ______
-- **No piloto de 20M (não vale para a meta):** RTX 3060 com 58.736 tokens/s no passo 30, em bf16 (30/12/2026). GTX 1080 com ~23.800, estimado pelo tempo do E002.
+- **No piloto de 20M (não vale para a meta):** RTX 3060 com 58.736 tokens/s no passo 30, em bf16 (30/12/2026). GTX 1080 com ~24.400, medido no E002.
 - **Tokens/s no 125M:** 1080 ______ · 3060 ______ · **Soma:** ______
 - **Horas previstas, juntas:** ______ · **só a 3060:** ______
 - **Conclusão:** a preencher.
