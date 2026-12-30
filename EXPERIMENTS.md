@@ -14,7 +14,7 @@ Os tokens por segundo aparecem no log do treino e em `metrics.jsonl`, na pasta d
 |---|---|---|---|---|---|
 | E000 | CPU | fp32 | | | planejado |
 | E001 | Kaggle T4 x2 | fp16 | ~83 mil (estimado) | ~3,3 h | concluído, perplexidade 30,21 |
-| E002 | GTX 1080 8 GB | fp32 | | | planejado |
+| E002 | GTX 1080 8 GB | fp32 | ~24 mil (estimado) | ~11,7 h | concluído, perplexidade 30,23 |
 | E003 | RTX 16 GB | bf16 | | | planejado |
 | E004 | RTX sozinha, só a parte dela | bf16 | | | planejado |
 | E005 | DiLoCo, GTX + RTX | fp32 + bf16 | | | planejado |
@@ -43,12 +43,13 @@ Os tokens por segundo aparecem no log do treino e em `metrics.jsonl`, na pasta d
 ## E002 · Piloto 20M na GTX 1080 (fp32)
 
 - **Hipótese:** o piloto cabe em 8 GB em fp32, com perplexidade a menos de 2% da obtida no E001.
-- **Config:** `configs/piloto-20m.yaml` · **Semente:** 42 · **Commit:** ______
-- **Comando:** `bash scripts/run.sh --config configs/piloto-20m.yaml`
-- **Tokens treinados:** ______ · **Tokens/s:** ______ · **Memória de pico:** ______
-- **Tempo por bilhão de tokens:** ______ h
-- **Perplexidade no texto separado:** ______
-- **Conclusão:** a preencher.
+- **Config:** `configs/piloto-20m.yaml` · **Semente:** 42 · **Commit:** não anotado (a corrida foi retomada de checkpoint, com correções até o 66634d2)
+- **Comando:** `scripts/run.ps1 -Config configs\piloto-20m.yaml` (Windows)
+- **Tokens treinados:** 400M (configurados) · **Tokens/s:** ~24 mil (estimado a partir do tempo) · **Memória de pico:** não medida
+- **Tempo de treino:** 280 min (relatório)
+- **Tempo por bilhão de tokens:** ~11,7 h (estimado)
+- **Perplexidade no texto separado:** 30,23
+- **Conclusão:** reprodução bem-sucedida. A diferença para o E001 é de 0,02 (menos de 0,1%), dentro da faixa de 29,6 a 30,8, em outra máquina, outro sistema e outra precisão. A placa caiu uma vez quando um jogo disputou a memória, e a corrida foi retomada.
 
 ## E003 · Piloto 20M na RTX (bf16)
 
