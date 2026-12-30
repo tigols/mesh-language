@@ -1,4 +1,4 @@
-# Conectar a GTX e a RTX com Tailscale
+# Conectar as duas casas com Tailscale
 
 Preparação para o experimento de treino distribuído das **semanas 5 a 7**. O código DiLoCo está em `mesh/diloco.py` e troca as rodadas pelo Hugging Face, sem precisar do Tailscale: veja o [guia](diloco.md). Este guia é a alternativa de conexão direta e a medição da rede.
 
@@ -57,9 +57,9 @@ Meça com as duas casas sem downloads ou chamadas de vídeo em andamento e repit
 Se o arquivo ainda não existir, crie na raiz do repositório.
 
 ```markdown
-## Rede Tailscale: GTX 1080 e RTX 16 GB
+## Rede Tailscale: GTX 1080 e GTX 1650
 
-| Data e hora | Conexão (direta ou DERP) | Latência média (ms) | Upload GTX (Mbit/s) | Upload RTX (Mbit/s) | Observação |
+| Data e hora | Conexão (direta ou DERP) | Latência média (ms) | Upload 1080 (Mbit/s) | Upload 1650 (Mbit/s) | Observação |
 |---|---|---|---|---|---|
 | | | | | | |
 ```

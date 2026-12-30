@@ -116,6 +116,7 @@ def test_precision_choice():
     assert choose_precision((6, 1), False) == "fp32"
     assert choose_precision((7, 5), True) == "fp16"
     assert choose_precision((8, 9), True) == "bf16"
+    assert choose_precision((7, 5), False, "GTX 1650") == "fp32"
 
 
 @pytest.mark.parametrize(

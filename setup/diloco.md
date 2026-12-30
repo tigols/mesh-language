@@ -29,7 +29,7 @@ python -m mesh.data --config configs/piloto-20m.yaml --stage tokenize
 
 ## 3. Quantos passos cada casa dá por rodada
 
-A casa mais lenta usa `--steps 50`. A mais rápida usa `50 × (velocidade dela ÷ velocidade da lenta)`, arredondado. Exemplo: se a RTX for 3 vezes mais rápida, ela usa `--steps 150`.
+A casa mais lenta (GTX 1650) usa `--steps 50`. A mais rápida (GTX 1080) usa `50 × (velocidade dela ÷ velocidade da lenta)`, arredondado. Pela ficha técnica a 1080 deve ser umas 3 vezes mais rápida, o que dá `--steps 150`, mas usem a velocidade medida.
 
 A parte da casa rápida nos 400 milhões de tokens é `400.000.000 × passos dela ÷ soma dos passos`. No exemplo, 300.000.000.
 
@@ -66,7 +66,7 @@ Casa 1:
 python -m mesh.diloco --config configs/piloto-20m.yaml --share SHARE --run e005 --worker 1 --steps 150
 ```
 
-No fim, cada casa mostra o relatório e o grava em `runs/piloto-20m/diloco/e005/worker*/relatorio.txt`. As duas perplexidades devem ser iguais ou quase iguais (a avaliação pode variar um pouco entre fp32 e bf16).
+No fim, cada casa mostra o relatório e o grava em `runs/piloto-20m/diloco/e005/worker*/relatorio.txt`. As duas perplexidades devem ser iguais ou quase iguais (a avaliação pode variar um pouco entre placas).
 
 ## Se algo der errado
 

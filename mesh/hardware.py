@@ -25,8 +25,9 @@ class Hardware:
         return f"{self.name} x{self.count}"
 
 
-def choose_precision(capability, bf16_supported: bool) -> str:
-    if capability is None:
+def choose_precision(capability, bf16_supported: bool, name: str = "") -> str:
+    # GTX 16 series can produce NaN with fp16: https://github.com/pytorch/pytorch/issues/58123
+    if capability is None or "GTX 16" in name:
         return "fp32"
     if bf16_supported and tuple(capability) >= (8, 0):
         return "bf16"
@@ -49,7 +50,7 @@ def detect() -> Hardware:
         count=torch.cuda.device_count(),
         vram_gb=props.total_memory / 1024**3,
         capability=capability,
-        precision=choose_precision(capability, torch.cuda.is_bf16_supported()),
+        precision=choose_precision(capability, torch.cuda.is_bf16_supported(), name),
     )
 
 
