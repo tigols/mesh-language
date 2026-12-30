@@ -5,7 +5,7 @@ Cada máquina treina sozinha por alguns minutos (uma rodada). Depois todas troca
 | `--worker` | Placa | Precisão | `--steps` (a confirmar pela velocidade medida) |
 |---|---|---|---|
 | 0 | GTX 1080 8 GB | fp32 | 50 |
-| 1 | RTX 3060 12 GB | bf16 | 140 |
+| 1 | RTX 3060 12 GB | bf16 | 125 |
 
 Cada uma envia e baixa cerca de 80 MB por rodada no piloto de 20M. O programa aceita mais máquinas (`--workers`), mas **todas esperam por todas**: só entre no DiLoCo quem puder olhar o computador e rodar de novo se cair. Quem só pode deixar rodando ajuda melhor com o piloto sozinho (E003), que não trava ninguém.
 
@@ -34,16 +34,16 @@ python -m mesh.data --config configs/piloto-20m.yaml --stage tokenize
 
 ## 3. Quantos passos cada máquina dá por rodada
 
-A mais lenta (GTX 1080) usa `--steps 50`. A mais rápida usa `50 × (velocidade dela ÷ velocidade da lenta)`, arredondado. O 140 da tabela é uma estimativa pela ficha técnica.
+A mais lenta (GTX 1080) usa `--steps 50`. A mais rápida usa `50 × (velocidade dela ÷ velocidade da lenta)`, arredondado. O 125 da tabela vem das velocidades no piloto: cerca de 58.800 tokens/s na 3060 (medida) e 23.800 na 1080 (estimada pelo tempo da corrida).
 
-A parte de uma máquina nos 400 milhões de tokens é `400.000.000 × passos dela ÷ soma dos passos`. No exemplo, a RTX 3060 faz `400.000.000 × 140 ÷ 190`, cerca de 295.000.000.
+A parte de uma máquina nos 400 milhões de tokens é `400.000.000 × passos dela ÷ soma dos passos`. No exemplo, a RTX 3060 faz `400.000.000 × 125 ÷ 175`, cerca de 285.000.000.
 
 ## 4. E004, o controle
 
 A máquina mais rápida (RTX 3060) treina sozinha só a parte dela:
 
 ```
-python -m mesh.diloco --config configs/piloto-20m.yaml --solo 295000000
+python -m mesh.diloco --config configs/piloto-20m.yaml --solo 285000000
 ```
 
 ## 5. Ensaio de 15 minutos
@@ -62,7 +62,7 @@ Cada máquina roda o seu comando:
 
 ```
 python -m mesh.diloco --config configs/piloto-20m.yaml --share SHARE --run e005 --worker 0 --steps 50
-python -m mesh.diloco --config configs/piloto-20m.yaml --share SHARE --run e005 --worker 1 --steps 140
+python -m mesh.diloco --config configs/piloto-20m.yaml --share SHARE --run e005 --worker 1 --steps 125
 ```
 
 No fim, cada máquina mostra o relatório e o grava em `runs/piloto-20m/diloco/e005/worker*/relatorio.txt`. As perplexidades devem ser iguais ou quase iguais (a avaliação pode variar um pouco entre placas).
