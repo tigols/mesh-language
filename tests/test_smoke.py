@@ -198,3 +198,23 @@ def test_diloco_three_machines_at_different_speeds(tmp_path):
     ]
     for name, weight in states[0]["weights"].items():
         assert all(torch.equal(weight, other["weights"][name]) for other in states[1:]), name
+
+
+def test_diloco_half_precision_updates_and_cleanup(tmp_path):
+    share = tmp_path / "share"
+    paths = [make_config(tmp_path, name, train_tokens=32768) for name in ("a", "b")]
+    for path in paths:
+        prepare(path)
+    workers = [start(*diloco_args(p, share, i, 4), "--half") for i, p in enumerate(paths)]
+    outputs = [w.communicate(timeout=600)[0] for w in workers]
+    assert [w.returncode for w in workers] == [0, 0], "\n".join(outputs)
+    states = [
+        torch.load(Path(load_config(p).out_dir) / "diloco" / "t" / f"worker{i}" / "state.pt", weights_only=True)
+        for i, p in enumerate(paths)
+    ]
+    for name, weight in states[0]["weights"].items():
+        assert torch.equal(weight, states[1]["weights"][name]), name
+    assert any(share.glob("t/round_*/*.safetensors"))
+    run("mesh.diloco", "--config", str(paths[0]), "--share", str(share), "--run", "t", "--cleanup")
+    assert not any(share.glob("t/round_*/*.safetensors"))
+    assert any(share.glob("t/round_*/*.sha256"))

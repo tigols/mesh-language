@@ -77,3 +77,36 @@ No fim, cada máquina mostra o relatório e o grava em `runs/piloto-20m/diloco/e
 ## Segurança
 
 Só entrem na organização pessoas em quem vocês confiam: quem escreve no repositório influencia o modelo. Os pesos trocados usam o formato `safetensors`, que não executa código, e o programa recusa formato errado, NaN e infinito. Isso não protege contra um participante mal-intencionado. Antes de abrir para desconhecidos, falta validar as contribuições.
+
+## 7. E007: o 125M em menos de 3 dias (o teste da MESH)
+
+A meta é treinar o modelo de 125M (2,5 bilhões de tokens) com a GTX 1080 e a RTX 3060 juntas em **menos de 72 horas de relógio**. Só comece depois do E005 dar certo.
+
+### 7.1. Medir antes (E006)
+
+Nas duas máquinas, rode os comandos do topo de [`configs/medir-125m.yaml`](../configs/medir-125m.yaml). Somem os `tokens_per_sec` das duas. **Precisa dar pelo menos 10.500.** Abaixo disso, a corrida não cabe em 3 dias.
+
+### 7.2. Preparar
+
+Cada máquina precisa de uns 20 GB livres e de 1 a 3 horas para preparar os dados. Igualem o tokenizer (seção 2), com `--config configs/language-001-125m.yaml --run e007`, e só então tokenizem.
+
+### 7.3. Rodar
+
+Desliguem a suspensão (`powercfg /change standby-timeout-ac 0`), fechem jogos e usem o script, que reinicia sozinho se o programa cair:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\diloco.ps1 --config configs\language-001-125m.yaml --share SHARE --run e007 --worker 0 --steps 25 --half
+powershell -ExecutionPolicy Bypass -File scripts\diloco.ps1 --config configs\language-001-125m.yaml --share SHARE --run e007 --worker 1 --steps 50 --half
+```
+
+A primeira linha é a da 1080 e a segunda a da 3060. Troquem o 50 por `25 × (velocidade da 3060 ÷ velocidade da 1080)`. O `--half` tem de estar nas duas.
+
+Cada rodada deve levar perto de 1 hora e enviar cerca de 250 MB por máquina. Uma queda perde no máximo a rodada em curso.
+
+### 7.4. Depois
+
+O relatório mostra a linha `relógio`, que é o número que vale. Quando **as duas** máquinas terminarem, apaguem os pesos das rodadas para liberar o espaço no Hugging Face (não tem volta):
+
+```
+python -m mesh.diloco --config configs/language-001-125m.yaml --share SHARE --run e007 --cleanup
+```
