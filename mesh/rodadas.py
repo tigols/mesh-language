@@ -116,6 +116,10 @@ def run_base(cfg: Config, data, args) -> None:
         trainer.load_state(state["inner"])
         print(f"Retomando depois da rodada {version} ({total:,} de {cfg.train_tokens:,} tokens).", flush=True)
     else:
+        published = share.get(f"{args.run}/global.safetensors")
+        if published and int(read_meta(published)["version"]) > 0:
+            raise SystemExit(f"O --run {args.run} já tem uma corrida de outro computador base. "
+                             "Começar do zero apagaria o que foi treinado. Use outro --run.")
         print("Começando do zero.", flush=True)
 
     def online(action, what):

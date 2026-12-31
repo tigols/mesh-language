@@ -1,6 +1,8 @@
 """Time-based rounds: a base machine that never waits and guests that come and go."""
 
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import torch
@@ -10,7 +12,7 @@ from mesh import rodadas
 from mesh.config import load_config
 from mesh.diloco import FolderShare
 from mesh.rodadas import combine
-from tests.test_smoke import make_config, prepare, run
+from tests.test_smoke import ENV, ROOT, make_config, prepare, run
 
 
 def rounds(cfg, name):
@@ -78,3 +80,19 @@ def test_base_keeps_training_when_the_share_stops_working(tmp_path, monkeypatch)
                                      "--max-rounds", "2"])
     rodadas.main()
     assert [r["rodada"] for r in rounds(cfg, "v")] == [1, 2]
+
+
+def test_a_second_base_does_not_overwrite_a_run_in_progress(tmp_path):
+    path = make_config(tmp_path, "first")
+    prepare(path)
+    share = tmp_path / "share"
+    base = ["mesh.rodadas", "--share", str(share), "--run", "v", "--base", "--round-minutes", "0.001"]
+    run(*base, "--config", str(path), "--max-rounds", "1")
+    published = (share / "v" / "global.safetensors").read_bytes()
+
+    other = make_config(tmp_path, "second")
+    prepare(other)
+    result = subprocess.run([sys.executable, "-m", *base, "--config", str(other), "--max-rounds", "1"],
+                            cwd=ROOT, env=ENV, capture_output=True, text=True, timeout=600)
+    assert result.returncode != 0 and "já tem uma corrida" in result.stderr
+    assert (share / "v" / "global.safetensors").read_bytes() == published
