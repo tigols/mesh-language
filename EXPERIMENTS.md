@@ -104,3 +104,16 @@ Os tokens por segundo aparecem no log do treino e em `metrics.jsonl`, na pasta d
 - **Commit:** ______ · **Passos por rodada:** ______ e ______ · **Rodadas:** ______
 - **Horas de relógio:** ______ · **Parado:** ______ % · **Perplexidade:** ______
 - **Conclusão:** a preencher.
+
+## E008 · 125M em rodadas por tempo, com convidado (31/12/2026)
+
+- **Montagem:** GTX 1080 como base (`scripts/viagem.ps1`, rodadas de 30 min) e o notebook entrando de vez em quando, em CPU ([guia](setup/rodadas.md)).
+- **Régua, fixada antes de rodar:**
+  - **Sucesso:** 3 dias sem ninguém mexer, com rodadas fechando até o fim, e pelo menos uma entrega do notebook aceita.
+  - **Parcial:** precisou de conserto, parou antes mas retomou do ponto certo, ou nenhuma entrega foi aceita.
+  - **Fracasso:** perdeu o progresso ou não retoma.
+- **Esperado:** cerca de 1,1 bilhão dos 2,5 bilhões de tokens (a 1080 sozinha levaria 155 h). A contribuição do notebook é simbólica.
+- **O que não mede:** ganho de velocidade nem qualidade do DiLoCo.
+- **Rodadas:** ______ · **Tokens:** ______ · **Entregas do convidado:** ______ · **Perda final:** ______
+- **Conclusão:** a preencher.
+

@@ -1,0 +1,80 @@
+"""Time-based rounds: a base machine that never waits and guests that come and go."""
+
+import json
+from pathlib import Path
+
+import torch
+from safetensors.torch import save_file
+
+from mesh import rodadas
+from mesh.config import load_config
+from mesh.diloco import FolderShare
+from mesh.rodadas import combine
+from tests.test_smoke import make_config, prepare, run
+
+
+def rounds(cfg, name):
+    path = Path(cfg.out_dir) / "rodadas" / name / "base" / "rodadas.jsonl"
+    return [json.loads(line) for line in path.read_text().splitlines()]
+
+
+def test_combine_weights_each_delta_by_its_tokens():
+    start = {"w": torch.tensor([10.0])}
+    result = combine(start, [{"w": torch.tensor([2.0])}, {"w": torch.tensor([6.0])}], [3, 1])
+    assert torch.equal(result["w"], torch.tensor([7.0]))
+
+
+def test_base_runs_alone_guest_joins_and_bad_delivery_is_ignored(tmp_path):
+    path = make_config(tmp_path, "base")
+    prepare(path)
+    cfg = load_config(path)
+    share = tmp_path / "share"
+    base = ["mesh.rodadas", "--config", str(path), "--share", str(share), "--run", "v",
+            "--base", "--round-minutes", "0.001"]
+
+    run(*base, "--max-rounds", "1")
+    first = rounds(cfg, "v")[-1]
+    assert first["rodada"] == 1 and first["convidados"] == [] and first["tokens"] > 0
+    assert (share / "v" / "global.safetensors").exists()
+
+    run("mesh.rodadas", "--config", str(path), "--share", str(share), "--run", "v",
+        "--entrar", "note", "--minutes", "0.001", "--once")
+    delivered = list((share / "v" / "entregas").glob("*.safetensors"))
+    assert len(delivered) == 1
+    garbage = share / "v" / "entregas" / "lixo.safetensors"
+    save_file({"x": torch.zeros(1)}, garbage, metadata={"base": "1", "tokens": "999", "name": "lixo"})
+    (share / "v" / "entregas" / "quebrado.safetensors").write_bytes(b"not a tensor file")
+
+    output = run(*base, "--max-rounds", "2")
+    assert "Retomando" in output
+    second = rounds(cfg, "v")[-1]
+    assert second["rodada"] == 2 and second["convidados"] == ["note"]
+    assert second["tokens"] > 2 * first["tokens"]
+    assert not list((share / "v" / "entregas").glob("*"))
+
+
+def test_base_keeps_training_when_the_share_stops_working(tmp_path, monkeypatch):
+    path = make_config(tmp_path, "offline")
+    prepare(path)
+    cfg = load_config(path)
+
+    class Falls(FolderShare):
+        """Works for the start-up, then every round fails."""
+
+        puts = 0
+
+        def put(self, name, source):
+            self.puts += 1
+            if self.puts > 3:
+                raise ConnectionError("sem internet")
+            super().put(name, source)
+
+        def names(self, prefix):
+            raise ConnectionError("sem internet")
+
+    monkeypatch.setattr(rodadas, "open_share", lambda spec: Falls(spec))
+    monkeypatch.setattr("sys.argv", ["rodadas", "--config", str(path), "--share", str(tmp_path / "s"),
+                                     "--run", "v", "--base", "--round-minutes", "0.001",
+                                     "--max-rounds", "2"])
+    rodadas.main()
+    assert [r["rodada"] for r in rounds(cfg, "v")] == [1, 2]

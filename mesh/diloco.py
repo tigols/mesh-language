@@ -75,6 +75,19 @@ class FolderShare:
     def discard(self, path: Path) -> None:
         pass
 
+    def names(self, prefix: str) -> list:
+        folder = self.root / prefix
+        if not folder.is_dir():
+            return []
+        return sorted(f"{prefix}/{p.name}" for p in folder.iterdir() if p.suffix != ".tmp")
+
+    def delete(self, names: list) -> None:
+        for name in names:
+            (self.root / name).unlink(missing_ok=True)
+
+    def squash(self) -> None:
+        pass
+
     def cleanup(self, run: str) -> None:
         for path in (self.root / run).glob("round_*/*.safetensors"):
             path.unlink()
@@ -88,24 +101,37 @@ class HubShare:
 
         if not get_token():
             raise SystemExit("Sem token do Hugging Face. Rode: hf auth login")
-        self.repo, self.api = repo, HfApi()
+        self.repo, self.api, self.attempts = repo, HfApi(), 8
         _retry(lambda: self.api.create_repo(repo, exist_ok=True), "abrir o repositório")
 
     def put(self, name: str, path: Path) -> None:
         _retry(
             lambda: self.api.upload_file(path_or_fileobj=str(path), path_in_repo=name, repo_id=self.repo),
             f"enviar {name}",
+            self.attempts,
         )
 
     def get(self, name: str):
-        if not _retry(lambda: self.api.file_exists(self.repo, name), f"procurar {name}"):
+        if not _retry(lambda: self.api.file_exists(self.repo, name), f"procurar {name}", self.attempts):
             return None
-        return Path(_retry(lambda: self.api.hf_hub_download(self.repo, name), f"baixar {name}"))
+        return Path(_retry(lambda: self.api.hf_hub_download(self.repo, name), f"baixar {name}", self.attempts))
 
     def discard(self, path: Path) -> None:
         """Delete a downloaded file from the local cache; it can be fetched again."""
         for target in (path.resolve(), path):
             target.unlink(missing_ok=True)
+
+    def names(self, prefix: str) -> list:
+        files = _retry(lambda: self.api.list_repo_files(self.repo), "listar os arquivos", self.attempts)
+        return sorted(n for n in files if n.startswith(prefix + "/"))
+
+    def delete(self, names: list) -> None:
+        if names:
+            _retry(lambda: self.api.delete_files(self.repo, list(names)), "apagar arquivos", self.attempts)
+
+    def squash(self) -> None:
+        """Drop the history, so replaced and deleted files stop using storage."""
+        _retry(lambda: self.api.super_squash_history(self.repo), "liberar espaço", self.attempts)
 
     def cleanup(self, run: str) -> None:
         """Remove the weight files of a finished run and free the storage for good."""
