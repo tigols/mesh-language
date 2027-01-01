@@ -27,6 +27,8 @@ python -m mesh.rodadas --config configs/convidado-125m.yaml --share hf://mesh-ne
 
 Cada ciclo baixa e envia cerca de 250 MB em cada sentido. Use Wi-Fi.
 
+Com uma placa de 12 GB ou mais (RTX 3060, por exemplo), troque o config por `configs/convidado-gpu-125m.yaml`, use um nome próprio em `--entrar` e tire o `--cpu`.
+
 ## Onde ver
 
 Em qualquer máquina com o repositório, sem precisar de token:

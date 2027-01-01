@@ -1,0 +1,27 @@
+# Guest of the 125M run on a machine with a 12 GB GPU or larger: same batch as the base.
+#   python -m mesh.diloco --config configs/convidado-gpu-125m.yaml --share SHARE --run viagem --tokenizer fetch
+#   python -m mesh.data --config configs/convidado-gpu-125m.yaml --stage tokenize
+#   python -m mesh.rodadas --config configs/convidado-gpu-125m.yaml --share SHARE --run viagem --entrar rtx
+name: convidado-gpu-125m
+out_dir: runs/convidado-gpu-125m
+seed: 42
+
+vocab_size: 32000
+hidden_size: 768
+num_layers: 12
+num_heads: 12
+intermediate_size: 2560
+context_length: 1024
+
+source: Polygl0t/gigaverbo-v2
+hf_config: edu_high
+hf_split: train
+hf_revision: 7058ccf19eaeaf4505a96fc7e5305a01fc441fd8
+text_column: text
+shuffle_buffer: 10000
+train_tokens: 200000000
+val_tokens: 100000
+
+batch_tokens: 524288
+lr: 6.0e-4
+log_every: 5
