@@ -183,7 +183,8 @@ def run_guest(cfg: Config, data, args) -> None:
     cfg = dataclasses.replace(cfg, warmup_steps=0, min_lr_ratio=1.0)  # the base sends the learning rate
     worker = 1 + zlib.crc32(args.entrar.encode()) % 1_000_000  # own random batches
     trainer = Trainer(cfg, data, worker)
-    reference = get_weights(trainer.model)
+    # a small machine cannot hold spare copies of the model: only names and shapes are needed here
+    reference = dict(trainer.model.named_parameters())
     last = cached = None
     print(f"{args.entrar}: {trainer.hw.label}. Pode fechar quando quiser.", flush=True)
     while True:
@@ -201,14 +202,16 @@ def run_guest(cfg: Config, data, args) -> None:
             share.discard(cached)
         cached = found
         set_weights(trainer.model, start)
+        start = {n: t.half() for n, t in start.items()}  # published in fp16, so nothing is lost
         trainer.model.train()
         trainer.cfg = dataclasses.replace(cfg, lr=float(meta["lr"]))
         print(f"Treinando {args.minutes:g} min a partir da rodada {meta['version']}", flush=True)
         count = train_for(trainer, args.minutes, 0, 10**15)
-        local = get_weights(trainer.model)
+        # one tensor at a time, letting go of the starting point as it is used
+        delta = {n: (start.pop(n) - p.detach().to("cpu", torch.float32)).half() for n, p in reference.items()}
         path = folder / "entrega.safetensors"
-        write_tensors(path, {n: start[n] - local[n] for n in start},
-                      {"base": meta["version"], "tokens": count, "name": args.entrar})
+        write_tensors(path, delta, {"base": meta["version"], "tokens": count, "name": args.entrar})
+        del delta
         share.put(f"{args.run}/entregas/{args.entrar}-{meta['version']}.safetensors", path)
         last = meta["version"]
         print(f"Entregue: {count:,} tokens. Obrigado!", flush=True)

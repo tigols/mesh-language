@@ -1,16 +1,19 @@
 """Time-based rounds: a base machine that never waits and guests that come and go."""
 
+import gc
 import json
 import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 import torch
 from safetensors.torch import save_file
 
 from mesh import rodadas
 from mesh.config import load_config
 from mesh.diloco import FolderShare
+from mesh.model import build_model
 from mesh.rodadas import combine
 from tests.test_smoke import ENV, ROOT, make_config, prepare, run
 
@@ -96,3 +99,44 @@ def test_a_second_base_does_not_overwrite_a_run_in_progress(tmp_path):
                             cwd=ROOT, env=ENV, capture_output=True, text=True, timeout=600)
     assert result.returncode != 0 and "já tem uma corrida" in result.stderr
     assert (share / "v" / "global.safetensors").read_bytes() == published
+
+
+def test_guest_holds_no_spare_copies_of_the_weights_between_rounds(tmp_path, monkeypatch):
+    path = make_config(tmp_path, "magro")
+    prepare(path)
+    share = tmp_path / "share"
+    run("mesh.rodadas", "--config", str(path), "--share", str(share), "--run", "v",
+        "--base", "--round-minutes", "0.001", "--max-rounds", "1")
+    held = []
+
+    class Waits(FolderShare):
+        """Stops the guest at its first poll after a delivery, and counts what it still holds."""
+
+        delivered = False
+
+        def put(self, name, source):
+            super().put(name, source)
+            self.delivered = True
+
+        def get(self, name):
+            if not self.delivered:
+                return super().get(name)
+            gc.collect()
+            live = {}
+            for item in gc.get_objects():
+                if issubclass(type(item), torch.Tensor) and item.numel() >= 1000:
+                    live[item.data_ptr()] = item.numel() * item.element_size()
+            held.append(sum(live.values()))
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(rodadas, "open_share", lambda spec: Waits(spec))
+    monkeypatch.setattr("sys.argv", ["rodadas", "--config", str(path), "--share", str(share),
+                                     "--run", "v", "--entrar", "note", "--minutes", "0.001"])
+    gc.collect()
+    before = {item.data_ptr() for item in gc.get_objects() if issubclass(type(item), torch.Tensor)}
+    with pytest.raises(KeyboardInterrupt):
+        rodadas.main()
+    model = build_model(load_config(path))
+    size = sum(p.numel() * p.element_size() for p in model.parameters())
+    # the model itself and the two AdamW moments
+    assert held[0] < 3.5 * size, f"{held[0] / size:.1f} cópias dos pesos"
