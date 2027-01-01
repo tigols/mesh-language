@@ -15,6 +15,8 @@ from mesh.config import load_config
 from mesh.diloco import FolderShare
 from mesh.model import build_model
 from mesh.rodadas import combine
+from mesh.status import bar, tokens_from_lr
+from mesh.train import lr_factor
 from tests.test_smoke import ENV, ROOT, make_config, prepare, run
 
 
@@ -140,3 +142,39 @@ def test_guest_holds_no_spare_copies_of_the_weights_between_rounds(tmp_path, mon
     size = sum(p.numel() * p.element_size() for p in model.parameters())
     # the model itself and the two AdamW moments
     assert held[0] < 3.5 * size, f"{held[0] / size:.1f} cópias dos pesos"
+
+
+def test_status_shows_progress_round_and_participants(tmp_path):
+    path = make_config(tmp_path, "painel")
+    prepare(path)
+    cfg = load_config(path)
+    share = tmp_path / "share"
+    common = ["--config", str(path), "--share", str(share), "--run", "v"]
+    base = ["mesh.rodadas", *common, "--base", "--round-minutes", "0.001"]
+    run(*base, "--max-rounds", "1")
+    run("mesh.rodadas", *common, "--entrar", "note", "--minutes", "0.001", "--once")
+
+    waiting = run("mesh.status", *common)
+    assert "Rodada: 2 em andamento" in waiting and "Entregas esperando a junção: note" in waiting
+
+    run(*base, "--max-rounds", "2")
+    output = run("mesh.status", *common)
+    done = rounds(cfg, "v")[-1]["tokens"]
+    assert "Modelo: painel" in output or f"Modelo: {cfg.name}" in output
+    assert "Rodada: 3 em andamento" in output
+    assert f"{min(1, done / cfg.train_tokens):.1%}".replace(".", ",") in output and "[" in output
+    assert "Última rodada fechada: base + note" in output
+    assert "Entregas esperando a junção: nenhuma" in output
+
+
+def test_progress_can_be_read_from_the_published_learning_rate():
+    cfg = load_config(ROOT / "configs" / "language-001-125m.yaml")
+    for step in (0, 120, 498, 566, 4000):
+        lr = cfg.lr * lr_factor(step, cfg)
+        assert tokens_from_lr(lr, cfg) == step * cfg.batch_tokens
+
+
+def test_progress_bar_fills_in_proportion():
+    assert bar(0.0, 10) == "[░░░░░░░░░░]"
+    assert bar(0.25, 8) == "[██░░░░░░]"
+    assert bar(1.3, 4) == "[████]"

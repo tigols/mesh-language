@@ -29,5 +29,13 @@ Cada ciclo baixa e envia cerca de 250 MB em cada sentido. Use Wi-Fi.
 
 ## Onde ver
 
+Em qualquer máquina com o repositório, sem precisar de token:
+
+```bash
+python -m mesh.status
+```
+
+Mostra o modelo, a barra de progresso, a rodada em andamento e as entregas que esperam a junção. Os participantes da última rodada aparecem quando o computador base roda com esta versão do código.
+
 - Na base: a linha `Rodada N fechada com notebook` e o arquivo `runs\language-001-125m\rodadas\viagem\base\rodadas.jsonl`.
 - No Hugging Face: o repositório `mesh-network/mesh-rodadas` (público).

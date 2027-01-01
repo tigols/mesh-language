@@ -134,6 +134,14 @@ def run_base(cfg: Config, data, args) -> None:
         lr = cfg.lr * lr_factor(int(total / cfg.batch_tokens), cfg)
         write_tensors(path, weights, {"version": version, "lr": lr, "model": model_key(cfg)})
         online(lambda: share.put(f"{args.run}/global.safetensors", path), "publicar os pesos")
+        # what mesh.status shows
+        status = {"rodada": version, "tokens": total}
+        if log_path.exists():
+            last = json.loads(log_path.read_text(encoding="utf-8").splitlines()[-1])
+            if last["rodada"] == version:
+                status |= {"convidados": last["convidados"], "hora": last["hora"]}
+        (folder / "status.json").write_text(json.dumps(status), encoding="utf-8")
+        online(lambda: share.put(f"{args.run}/status.json", folder / "status.json"), "publicar a situação")
         online(share.squash, "liberar espaço")
 
     for name in ("tokenizer.json", "tokenizer_config.json"):
